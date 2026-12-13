@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>꿈을 쌓는 192 브라우저 테스트</title>
+<pre id="status">RUNNING</pre>
+<iframe title="App fixture" style="width:100%;height:768px"></iframe>
+<script>
+(async () => {
+  const output = document.querySelector("#status");
+  const frame = document.querySelector("iframe");
+  const assert = (condition,message) => { if(!condition) throw new Error(message); };
+  const load = () => new Promise(resolve=>{
+    frame.addEventListener("load",resolve,{once:true});frame.src="../index.html";
+  });
+  await load();
+  output.textContent="RUNNING: app loaded";
+  const d=()=>frame.contentDocument;
+  const q=selector=>d().querySelector(selector);
+  const click=(action,id)=>{
+    const button=q('[data-action="'+action+'"]'+(id===undefined?"":'[data-id="'+id+'"]'));
+    assert(button&&!button.disabled,"Missing or disabled: "+action+" "+id);button.click();
+  };
+  const fill=(selector,value)=>{
+    const field=q(selector);assert(field,"Missing input: "+selector);
+    field.value=value;field.dispatchEvent(new frame.contentWindow.Event(field.tagName==="SELECT"?"change":"input",{bubbles:true}));
+  };
+  const see=text=>assert(q("main").textContent.includes(text),"Missing text: "+text);
+  const reset=()=>{click("reset-prompt");click("reset");};
+  assert(q('[data-action="next"]').disabled,"Next starts disabled");
+  click("school","general");click("next");
+  see("관심 직업 검색");
+  assert(!q("#job-catalog-results button"),"No jobs are shown before typing");
+  fill("#job-catalog-query","교사");
+  assert(q("#job-catalog-results").textContent.includes("초등학교 교사"),"Two-syllable job-family search");
+  assert(q("#job-catalog-results").textContent.includes("중등학교 교사"),"Multiple teaching occupations");
+  fill("#job-catalog-query","기관사");
+  assert(q("#job-catalog-results").textContent.includes("철도·전동차기관사"),"Imported Worknet job is searchable");
+  fill("#job-catalog-query","");
+  assert(!q("#job-catalog-results button"),"Clearing the query hides the results");
+  fill('[data-field="careerText"]',"게임 만드는 사람");see("게임 기획자");click("career-pick","program");see("관련 학과 추천");see("같은 직무 분야");click("job-match","game-artist");click("major-pick","design");click("job-match","program");click("major-pick","computer");
+  see("전체 학과 목록");click("show-major-catalog");
+  assert(d().activeElement.id==="major-query","Full catalog search is discoverable");
+  const count=frame.contentWindow.Credit.data.majors.length;
+  assert(count>=700,"Expanded major catalog");
+  fill("#major-query","역사교육");
+  fill("#major-field","교육");
+  const history=frame.contentWindow.Credit.data.majors.find(item=>item.name==="역사교육과");
+  click("major-info",history.id);assert(q("#modal").textContent.includes("인쇄 32–33쪽"),"History department provenance");
+  assert(q("#modal").textContent.includes("고교 탐색 과목"),"History department study information");
+  assert(q('#modal a').href.includes("seq=350"),"CareerNet history department deep link");
+  click("close");fill("#major-query","");fill("#major-field","");
+  assert(q("#major-catalog-results").querySelectorAll('[data-action="major-pick"]').length===18,"First catalog batch");
+  click("more-majors");
+  assert(q("#major-catalog-results").querySelectorAll('[data-action="major-pick"]').length===36,"Catalog expands");
+  fill("#major-query","문정과");
+  assert(q("#major-catalog-results").textContent.includes("문헌정보학과"),"Major alias search");
+  fill("#major-field","공학");
+  assert(q("#major-catalog-results").textContent.includes("해당하는 학과가 없어요"),"Category narrows search");
+  fill("#major-field","인문");
+  const library=frame.contentWindow.Credit.data.majors.find(item=>item.name==="문헌정보학과");
+  click("major-pick",library.id);see("3 / 3");click("next");
+  fill("#query","정보");click("info","info");
+  assert(q("#modal").open,"Modal is open");
+  assert(q('[data-action="basket"][data-id="info"]').getAttribute("aria-pressed")==="false","Opening details preserves basket");
+  click("dialog-basket","info");click("next");click("semester","3");click("assign","info");
+  click("move","info");fill("#move-target","6");click("close");
+  assert(q("#subject-info"),"Cancel preserves assignment");
+  click("move","info");fill("#move-target","6");click("move-confirm","info");
+  assert(q("#subject-info"),"Moved to term 6");
+  click("remove","info");click("assign","info");
+  click("next");see("교과군별 최소 학점");
+  assert(!q("main").textContent.includes("수정 및 확인 목록"),"Credit screen hides review items");
+  assert(q('[data-action="next"]').disabled,"Insufficient credits block the report");
+  assert(q("#credit-shortfall").textContent.includes("부족"),"The credit shortfall is visible");
+  const store = frame.contentWindow.sessionStorage;
+  const key = "my-credit-192-v1";
+  const C = frame.contentWindow.Credit;
+  const saved = JSON.parse(store.getItem(key));
+  saved.step="result";
+  store.setItem(key,JSON.stringify(saved));
+  await load();
+  assert(q('[data-action="next"]').disabled,"Restored incomplete report returns to the credit check");
+  saved.step="check";
+  const pe=C.subjectsFor(saved.plan).filter(item=>item.group==="pe").slice(0,6);
+  for (const [index,item] of pe.entries()) {
+    saved.plan.assignments.push({subjectId:item.id,semesterId:index+1,plannedCredits:item.credits});
+  }
+  for (const item of C.subjectsFor(saved.plan)) {
+    if (["kor","math","eng"].includes(item.group)) continue;
+    if (item.credits && !saved.plan.assignments.some(entry=>entry.subjectId===item.id)) {
+      saved.plan.assignments.push({subjectId:item.id,semesterId:5,plannedCredits:item.credits});
+    }
+    const result=C.validate(saved.plan);
+    if(result.subject>=174 && result.groups.every(group=>group.actual>=group.required)) break;
+  }
+  store.setItem(key,JSON.stringify(saved));
+  await load();
+  click("next");see("나의 진로·학업 설계서");see("3학년 2학기");
+  assert(!q("main").textContent.includes("검토 사항"),"Preview hides review items");
+  assert(!q('[data-reflection]'),"No goal writing step");
+  fill('[data-field="name"]',"테스트 학생");
+  output.textContent="RUNNING: before reload";
+  await load();assert(q('[data-field="name"]').value==="테스트 학생","Optional name persists");
+  output.textContent="RUNNING: restored";
+  const downloaded=[];
+  const frameWindow=frame.contentWindow;
+  const nativeObjectURL=frameWindow.URL.createObjectURL;
+  frameWindow.URL.createObjectURL=function(blob){
+    downloaded.push(blob);
+    return nativeObjectURL.call(this,blob);
+  };
+  let filename;
+  frameWindow.HTMLAnchorElement.prototype.click=function(){filename=this.download;};
+  click("pdf");
+  const until=Date.now()+12000;
+  while (!filename && Date.now()<until) await new Promise(r=>setTimeout(r,70));
+  assert(downloaded.length===1 && downloaded[0].type==="application/pdf","One PDF file is downloaded");
+  const pdf=await downloaded[0].text();
+  assert(pdf.startsWith("%PDF-1.4") && Number(pdf.match(/\/Type \/Pages \/Count (\d+)/)[1])>=2,"Expected multipage PDF");
+  assert(pdf.includes("/MediaBox [0 0 595.28 841.89]"),"Expected A4 dimensions");
+  assert(filename==="테스트 학생_진로학업설계서.pdf","Filename preserves Korean");
+  reset();assert(!frame.contentWindow.sessionStorage.getItem("my-credit-192-v1"),"Session erased");
+
+  output.textContent="RUNNING: PDF checked";
+  for(const [major,certificate,course] of [
+    ["machine","lathe","기계 제도"],["electric","wiring","전기 회로"],
+    ["finance","프로그래밍기능사","회계 원리"],["web","web-design","디자인 일반"]
+  ]){
+    click("school","vocational");click("next");click("voc-major",major);click("next");
+    fill('[data-field="postSchoolGoal"]',"대학 진학");assert(q('[data-field="collegeText"]'),"College field appears");
+    fill('[data-field="careerText"]',"전기엔지니어");see("전기공학 기술자");click("college-example","전기공학과");
+    assert(q('[data-field="collegeText"]').value==="전기공학과","Vocational job search can fill a college major");
+    click("next");click("cert-pick",certificate);
+    fill('[data-cert="'+certificate+'"]',"2학년");
+    assert(q('main a').target==="_blank"&&q('main a').rel.includes("noreferrer"),"Official link opens separately");
+    click("next");fill("#query",course);see(course);see("배정 확인 필요");
+    click("next");click("next");see("전문 교과");
+    assert(q('[data-action="next"]').disabled,"Incomplete vocational plans cannot open a report");
+    reset();
+  }
+  for(const [id,major,options,voc,total] of [
+    ["hangang-web","web",2,97,192],["geumsan-tech","electric",2,105,192],
+    ["geumsan-business","finance",2,106,192],["hightech-machine","machine",4,101,192],
+    ["hightech-electric","electric",4,101,192],
+    ["donga-electric","electric",2,98,192],
+    ["donga-machine","machine",1,98,192],
+    ["donga-automation","electric",1,98,192]
+  ]){
+    click("school","vocational");click("next");click("voc-major",major);
+    click("school-plan",id);click("next");click("next");click("next");
+    see("2026학년도 입학생 편제 참고");
+    assert(!q('[data-action="basket"]'),"School offerings stay in the published term");
+    click("next");
+    for(let i=1;i<=options;i++)click("plan-option","g"+i+":o1");
+    if(options){
+      click("plan-option","g1:o2");
+      assert(q('[data-id="g1:o2"]').getAttribute("aria-pressed")==="true","Alternative is active");
+      assert(q('[data-id="g1:o1"]').getAttribute("aria-pressed")===String(id==="geumsan-business"),"Selection limit follows the school group");
+      await load();
+      assert(q('[data-id="g1:o2"]').getAttribute("aria-pressed")==="true","Reference choice restored");
+    }
+    click("semester","5");
+    assert(!q('[data-action="move"]'),"Reference term is fixed");
+    click("next");see(voc+" / 80");see(total+" / 192");
+    if (q("#credit-shortfall") || q("#plan-blockers")) {
+      assert(q('[data-action="next"]').disabled,"School plan with a credit shortfall stays on the check screen");
+    } else {
+      click("next");see("참고 학교·학과");see("편제 출처");if(id.startsWith("donga-"))see("마이스터고 ·");
+    }
+    reset();
+  }
+  for (const width of [1920,1366,1024,390]) {
+    frame.style.width=width+"px";
+    assert(d().documentElement.scrollWidth<=frame.clientWidth+1,"No horizontal overflow at "+width);
+  }
+  output.textContent="PASS: five generic routes and eight school profiles, modal, move/cancel/remove, session recovery, reset, official links, single A4 PDF and Korean filename, responsive start layout";
+})().catch(error=>document.querySelector("#status").textContent="FAIL: "+error.stack);
+</script>
