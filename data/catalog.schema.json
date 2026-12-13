@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "꿈을 쌓는 192 과목 카탈로그",
+  "type": "object",
+  "required": [
+    "subjects",
+    "rules",
+    "types",
+    "groups",
+    "sources",
+    "vocational",
+    "careers",
+    "majors",
+    "certificates",
+    "prerequisites",
+    "schoolProfiles",
+    "generalSchools",
+    "careerGroups"
+  ],
+  "properties": {
+    "generalSchools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["school", "source", "year", "offerings", "limits"],
+        "properties": {
+          "school": {"type": "string"},
+          "source": {"type": "string"},
+          "year": {"type": "integer"},
+          "minimumOverrides": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+          "offerings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["credits"],
+              "properties": {
+                "credits": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "integer", "minimum": 0}},
+                "fixed": {"type": "boolean"},
+                "groups": {"type": "object", "additionalProperties": {"type": "string"}}
+              }
+            }
+          },
+          "limits": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
+        }
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "group",
+          "type",
+          "credits",
+          "status",
+          "sourceIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credits": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "simulation",
+              "review_required"
+            ]
+          },
+          "sourceIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "required": [
+        "version",
+        "sourceStatus",
+        "target",
+        "minimums"
+      ],
+      "properties": {
+        "sourceStatus": {
+          "enum": [
+            "provisional",
+            "verified"
+          ]
+        }
+      }
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "approved",
+          "required",
+          "concurrent",
+          "sourceIds"
+        ]
+      }
+    },
+    "schoolProfiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "school",
+          "department",
+          "major",
+          "source",
+          "referenceYear",
+          "activity",
+          "courses",
+          "choices",
+          "notes"
+        ]
+      }
+    },
+    "careerGroups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "keywords"
+        ]
+      }
+    }
+  }
+}
