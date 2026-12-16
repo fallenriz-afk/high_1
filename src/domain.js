@@ -410,6 +410,27 @@ globalThis.Credit = (() => {
     const ids = new Set(items.flatMap(major => major.subjects));
     return Object.fromEntries([...ids].map(id => [id,items.filter(major => major.subjects.includes(id)).map(major => major.name)]));
   }
+  const storyPriorityTypes = new Set(["CAREER","CONVERGENCE","VOC_PRACTICAL"]);
+  const storyFields = [
+    [/영양|식품|조리|요리|셰프|제과|제빵/, "식품의 성분과 조리 중 변화를 이해하고, 영양과 위생을 고려해 메뉴를 설계하는 역량"],
+    [/간호|의학|약학|보건|치의|물리치료/, "인체의 구조와 기능을 이해하고, 관찰과 자료를 바탕으로 건강 정보를 판단하고 설명하는 역량"],
+    [/전기|전자|자동제어/, "회로와 제어의 원리를 이해하고, 도면과 측정값을 비교해 설비의 이상을 찾는 역량"],
+    [/기계|로봇|공학|컴퓨터|개발|데이터/, "수학과 과학 원리를 설계에 적용하고, 시험 결과를 분석해 결과물을 개선하는 역량"],
+    [/경영|경제|금융|회계|마케팅|무역/, "소비자와 시장을 이해하고, 비용·수익과 조사 자료를 바탕으로 의사결정을 하는 역량"],
+    [/영상|미디어|디자인|영화|콘텐츠|방송|성우/, "전달할 내용을 기획하고, 대상과 매체의 특성에 맞게 이야기와 표현을 다듬는 역량"],
+    [/교육|교사|사범/, "교과 내용을 정확하게 이해하고, 학습자의 수준에 맞춰 설명과 활동을 설계하는 역량"],
+    [/역사|사학|고고|문화재/, "기록의 출처와 시대적 맥락을 확인하고 서로 다른 자료를 대조해 해석하는 역량"],
+    [/심리|상담|사회복지/, "사람의 행동과 환경을 관찰하고, 조사 자료와 사례를 근거로 필요한 지원을 판단하는 역량"]
+  ];
+  const storyMajorContent = [
+    [/식품영양/, "영양소의 대사, 식품의 성분과 안전, 식단·급식 관리"],
+    [/경영/, "회계, 마케팅, 조직 운영과 의사결정"],
+    [/간호/, "인체의 기능, 건강 상태의 관찰과 간호"],
+    [/전기|전자/, "전기회로, 전자기기와 제어"],
+    [/영상|미디어|콘텐츠/, "콘텐츠 기획, 촬영·편집과 매체 분석"],
+    [/역사|사학/, "시대별 역사와 사료의 해석"],
+    [/심리/, "행동과 인지, 관찰·조사 자료의 분석"]
+  ];
   function careerStory(plan,career = "",college = "") {
     const majorNames = data.majors.filter(major=>plan.universityMajorIds.includes(major.id)).map(major=>major.name);
     const goalCareer = career.trim();
@@ -417,6 +438,11 @@ globalThis.Credit = (() => {
     if (!goalCareer && !goalMajor) return [];
     const goal = goalCareer || goalMajor;
     const goalText = normalize(goalCareer+" "+goalMajor);
+    const job = data.careers.find(item=>[item.name,...(item.aliases || [])].some(name=>normalize(name)===normalize(goalCareer)));
+    const skills = storyFields.find(([pattern])=>pattern.test(normalize(goalCareer)))?.[1] ||
+      storyFields.find(([pattern])=>pattern.test(goalText))?.[1];
+    const majorContent = storyMajorContent.find(([pattern])=>pattern.test(normalize(goalMajor)))?.[1];
+    const nutrition = /영양사|식품영양|식품공학|식품과학|조리|요리|셰프|푸드|제과|제빵/;
     const voice = /성우|더빙배우|보이스액터|voiceactor/.test(goalText);
     const voiceExercises = {
       speech:"문장에 따라 발음과 강세, 말의 속도를 조절하고 같은 대사를 여러 방식으로 읽어 보겠습니다.",
@@ -436,6 +462,13 @@ globalThis.Credit = (() => {
       return "";
     };
     const projects = [
+      [nutrition, "한 끼 메뉴를 설계하고 조리법과 영양 정보를 정리한 레시피 카드",
+        {science:"학교 급식에 쓰이는 식재료 하나를 골라 가열이나 보관에 따른 변화를 비교하고, 맛과 식감을 살릴 조리 조건을 기록하겠습니다.",
+          math:"레시피의 분량을 1인분과 30인분으로 환산하고, 영양성분표를 이용해 1인분 영양량을 비교하겠습니다.",
+          social:"지역마다 식재료를 구하는 환경과 식사 습관이 어떻게 다른지 사례를 찾아 메뉴에 반영하겠습니다.",
+          kor:"레시피를 읽은 사람이 같은 요리를 만들 수 있도록 재료의 양과 조리 순서를 글로 정리하겠습니다.",
+          eng:"영어로 된 레시피를 읽고 계량 단위와 조리 용어를 우리말로 풀어 쓰겠습니다.",
+          other:"식재료, 알레르기 유발 성분, 조리 순서를 한 장에 정리해 메뉴를 소개하겠습니다."}],
       [/성우|더빙|보이스액터|voiceactor/, "장면에 맞춘 대사와 내레이션을 녹음한 음성 샘플",
         {science:"소리의 진동과 공명을 활용해 같은 문장을 녹음하고, 음의 높이와 울림이 달라지는 이유를 살펴보겠습니다.",
           math:"대사별 읽기 시간과 전달에 대한 피드백을 표로 정리해, 말의 속도와 듣기 쉬움의 관계를 비교하겠습니다.",
@@ -470,9 +503,52 @@ globalThis.Credit = (() => {
           eng:"해외 거래나 시장을 다룬 영어 자료를 읽고 핵심 지표와 용어를 정리하겠습니다.",
           voc:"거래 자료에 근거해 기록을 남기고, 숫자의 오류를 찾고 설명하는 과정을 연습하겠습니다."}]
     ];
-    const profile = projects.find(([match])=>match.test(goalText));
+    const profile = (goalCareer && projects.find(([match])=>match.test(normalize(goalCareer)))) ||
+      projects.find(([match])=>match.test(goalText));
     const project = profile?.[1];
     const applications = profile?.[2] || {};
+    const courseProjects = [
+      [nutrition, [
+        [/세계.*문화|문화.*세계|세계시민|세계지리|여행지리|사회와문화/,
+          "서로 다른 지역의 음식 문화를 조사해 주식과 향신료, 조리 방식이 지역의 환경과 생활에 어떻게 이어지는지 비교하겠습니다. 두 음식 문화에서 재료나 조리법을 하나씩 골라 새로운 레시피를 만들고, 시식 의견을 바탕으로 맛과 식감을 조정하고 싶습니다."],
+        [/대사|생명과학|생명시스템/,
+          "영양소가 소화된 뒤 몸에서 어떻게 에너지로 쓰이는지 배워, 메뉴에 넣은 식재료와 영양소의 역할을 레시피 카드에 설명하겠습니다."],
+        [/화학/,
+          "가열, 산도, 재료의 비율이 음식의 색이나 질감에 미치는 영향을 알아보고 같은 재료를 다른 조건에서 조리해 결과를 비교하겠습니다."],
+        [/보건/,
+          "식품 알레르기와 위생을 살펴보고, 메뉴에 들어가는 알레르기 유발 재료와 대체 재료를 표시하겠습니다."],
+        [/통계/,
+          "시식 의견을 맛·식감·다시 먹고 싶은 정도로 나눠 기록하고, 응답을 표와 그래프로 정리해 다음 레시피에서 바꿀 점을 고르겠습니다."],
+        [/경제수학|경제/,
+          "식재료의 단가와 실제 사용량으로 1인분 원가를 구하고, 예산 안에서 메뉴를 만들 수 있도록 대체 재료를 비교하겠습니다."]
+      ]],
+      [/금융|회계|경제|경영|세무|은행|무역|마케팅/, [
+        [/경제수학/, "교내 행사에서 판매할 상품의 가격과 비용으로 매출과 비용을 그래프에 나타내고, 비용을 회수하는 데 필요한 판매량을 계산하겠습니다."],
+        [/^경제$/, "수요와 공급을 배워 가격이나 비슷한 상품의 수가 달라질 때 소비자의 선택이 어떻게 바뀌는지 교내 행사 상품을 예로 들어 설명하겠습니다."],
+        [/사회문제탐구|금융과경제생활/, "학생들이 자주 하는 소비를 한 가지 정해 가격 표시와 할인 조건을 조사하고, 구매자가 총비용을 비교할 수 있는 안내표를 만들겠습니다."],
+        [/통계/, "예상 고객에게 가격과 상품 구성에 관한 설문을 하고, 응답 분포를 비교해 누구를 대상으로 판매할지 정하겠습니다."],
+        [/법과사회|정치/, "상품을 판매한다는 상황을 가정해 광고 문구와 교환·환불 안내를 검토하고, 소비자가 알아야 할 내용을 정리하겠습니다."],
+        [/세계.*문화|세계지리|사회와문화/, "같은 상품을 여러 지역에서 판다고 가정하고, 소비 습관을 비교해 상품 설명과 홍보 방법을 지역에 맞게 바꾸겠습니다."]
+      ]],
+      [/디자인|영상|영화|방송|미디어|광고|애니메이션|콘텐츠|일러스트/, [
+        [/영화|영상|촬영|콘텐츠/, "한 장면을 넓은 화면과 인물 중심 화면으로 각각 찍어 편집하고, 화면의 순서에 따라 같은 이야기가 어떻게 다르게 전달되는지 비교하겠습니다."],
+        [/세계.*문화|세계지리|사회와문화/, "여러 문화권의 일상을 소개하는 짧은 영상 대본을 쓰고, 등장인물과 자막 표현이 특정 문화를 단순화하지 않는지 사례를 대조해 수정하겠습니다."]
+      ]],
+      [/전기|전자|자동제어/, [
+        [/전기기기|전기회로|전자회로|설비/, "실습 회로의 도면과 측정값을 대조해 이상이 생긴 구간을 찾고, 점검 순서와 판단 근거를 유지보수 기록에 남기겠습니다."],
+        [/인공지능|통계|데이터/, "장비의 정상 동작과 이상 동작을 가정한 데이터를 비교해 경고 기준을 정하고, 정상인데도 경고가 뜨는 경우를 확인하겠습니다."]
+      ]],
+      [/간호|의학|의사|약학|약사|보건|물리치료/, [
+        [/생명과학|세포|생명시스템/, "몸이 일정한 상태를 유지하는 원리를 바탕으로 운동 전후의 맥박 변화처럼 관찰 가능한 사례를 골라 설명 그림을 만들겠습니다."],
+        [/세계.*문화|사회와문화/, "언어와 생활 습관이 다른 환자도 이해할 수 있도록 같은 건강 안내를 쉬운 글과 그림으로 만들어 보고, 필요한 정보가 잘 전달되는지 점검하겠습니다."]
+      ]],
+      [/교사|교육|사범/, [
+        [/세계.*문화|사회와문화|세계지리/, "서로 다른 지역의 일상을 비교하는 사진이나 지도를 골라, 학생이 자료에서 근거를 찾아 설명하는 수업 활동지를 만들겠습니다."],
+        [/통계/, "활동지 응답을 풀이 유형별로 표에 정리하고 자주 틀린 부분을 찾아 다음 수업의 예시와 질문을 바꾸겠습니다."]
+      ]]
+    ];
+    const courseApplications = courseProjects.find(([match])=>match.test(normalize(goalCareer)))?.[1] ||
+      courseProjects.find(([match])=>match.test(normalize(goalMajor)))?.[1] || [];
     const majorLinks = recommendations(plan);
     const majorLinksByName = new Map(Object.entries(majorLinks).map(([id,majors])=>[byId[id]?.name,majors]));
     const practiceByGroup = {
@@ -487,13 +563,16 @@ globalThis.Credit = (() => {
     const courses = assignmentsFor(plan).flatMap(({subjectId,semesterId})=>{
       const subject=byId[subjectId];
       if (!subject || !semesters[semesterId-1] || subject.type==="COMMON") return [];
-      const direct=exerciseFor(subject);
+      const specific=courseApplications.find(([match])=>match.test(normalize(subject.name)))?.[1];
+      const direct=specific || exerciseFor(subject);
       const practice=applications[subject.group];
       const linked=majorLinksByName.get(subject.name) || [];
       const desc=courseDescription(subject);
       if (!desc && !direct) return [];
       const directPractice = /회화|연주와 창작/.test(subject.name);
-      return [{subject,semesterId,direct,practice,linked,desc,score:direct?(directPractice?7:6):linked.length?5:practice?4:subject.group==="voc"?3:1}];
+      const priority=storyPriorityTypes.has(subject.type);
+      const relevance=specific?9:direct?(directPractice?7:6):linked.length?5:practice?4:subject.group==="voc"?3:1;
+      return [{subject,semesterId,direct,practice,linked,desc,priority,score:relevance+(priority&&relevance>=3?4:0)}];
     }).sort((a,b)=>b.score-a.score || a.semesterId-b.semesterId);
     const selected=[];
     const names=new Set();
@@ -508,18 +587,21 @@ globalThis.Credit = (() => {
       if (selected.length===6) break;
     }
     if (!selected.length) return [];
-    selected.sort((a,b)=>a.semesterId-b.semesterId);
+    selected.sort((a,b)=>Number(b.priority)-Number(a.priority) || b.score-a.score || a.semesterId-b.semesterId);
     const titleGoal = goalCareer && goalMajor ? `${goalCareer}에 관심이 있고, 희망 학과는 ${goalMajor}입니다.` : `${goal}에 관심이 있습니다.`;
-    const story=[titleGoal+(project ? ` 여러 과목에서 배운 내용을 모아 완성할 결과물은 ‘${project}’입니다.` : " 선택한 과목에서 배울 내용을 진로 탐색에 활용할 계획입니다.")];
+    const background = [job?.desc, majorContent && `대학에서는 ${majorContent} 등을 공부하고 싶습니다.`,
+      skills && `이 진로를 준비하며 ${skills}을 기르겠습니다.`].filter(Boolean).join(" ");
+    const story=[[titleGoal,background,project ? `여러 과목에서 배운 내용을 모아 완성할 결과물은 ‘${project}’입니다.` : ""].filter(Boolean).join(" ")];
     for (const {subject,semesterId,direct,practice,linked,desc} of selected) {
       const application = practice || (linked.length
-        ? `배운 개념을 활용할 수 있는 ${linked.join("·")}의 수업이나 탐구 주제를 한 가지 찾아보겠습니다.`
-        : practiceByGroup[subject.group] || `수업에서 다룬 주제와 ${goal}에서 더 탐구하고 싶은 주제를 연결해 보겠습니다.`);
+        ? `${linked.join("·")}에서 다루는 사례 하나를 골라 수업에서 배운 개념으로 설명하고, 그 설명을 뒷받침하는 자료를 한 장으로 정리하겠습니다.`
+        : practiceByGroup[subject.group] || `${goal} 분야의 실제 사례 하나를 골라 수업에서 배운 내용을 어디에 적용할 수 있는지 예시와 함께 설명하겠습니다.`);
       const summary = direct || `${desc} ${application}`;
-      story.push(`${semesters[semesterId-1]}에는 ‘${subject.name}’을 수강할 계획입니다. ${summary}`);
+      story.push(`${semesters[semesterId-1]}에는 ‘${subject.name}’ 수업을 들을 계획입니다. ${summary}`);
     }
     if (voice) story.push("수업에서 연습한 대사와 내레이션을 모아 짧은 음성 샘플을 만들고, 발음과 감정 전달이 어떻게 달라졌는지 비교하겠습니다.");
-    else story.push("수업에서 만든 결과물과 탐구 기록을 모아 어떤 과목이 진로를 구체화하는 데 도움이 됐는지 돌아보겠습니다.");
+    else if (profile?.[0]===nutrition) story.push("완성한 메뉴를 레시피 카드로 정리하고, 맛과 영양 구성을 비교해 다음에 바꿀 재료나 조리법을 적겠습니다.");
+    else if (project) story.push("과목별 활동을 모아 결과물을 완성하고, 처음 계획에서 바뀐 점과 그 근거를 함께 기록하겠습니다.");
     return story;
   }
   const craftCatalog = Object.entries(data.craftFields).flatMap(([field,names])=>names.map(name=>{
